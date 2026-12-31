@@ -158,13 +158,14 @@ func _on_resolution_changed(_value: float):
 	var render_scale = maxi(1, roundi(800.0 / maxf(res_x, res_y)))
 	render_size = Vector2i(int(res_x), int(res_y)) * render_scale
 	
+	var background_position: Vector2
 	if BASE_CANVAS_SIZE.x > BASE_CANVAS_SIZE.y:
 		renderer_container.vertical = true
 		texture_rect.custom_minimum_size = BASE_CANVAS_SIZE
 		var offset_y = (800-BASE_CANVAS_SIZE.y)/2
 		left_renderer.custom_minimum_size = Vector2(800, int(offset_y))
 		right_renderer.custom_minimum_size = Vector2(800, int(offset_y))
-		viewport_background.position =Vector2(555, int(offset_y))
+		background_position = Vector2(555, int(offset_y))
 	else:
 		renderer_container.vertical = false
 		texture_rect.custom_minimum_size = BASE_CANVAS_SIZE
@@ -172,12 +173,14 @@ func _on_resolution_changed(_value: float):
 		
 		left_renderer.custom_minimum_size = Vector2(int(offset_x), 800 )
 		right_renderer.custom_minimum_size = Vector2(int(offset_x), 800)
-		viewport_background.position =Vector2(555+int(offset_x), 0)
+		background_position = Vector2(555 + int(offset_x), 0)
 	# Both resolutions can change in the same frame (e.g. presets), so force a new layout
 	renderer_container.queue_sort()
 	sub_viewport.size = render_size
 	viewport_background.custom_minimum_size = BASE_CANVAS_SIZE
 	viewport_background.size = BASE_CANVAS_SIZE
+	# Set the position last, because growing the background moves it
+	viewport_background.position = background_position
 	_update_canvas_size_label()
 	console._update("Export resolution changed to " + str(int(res_x)) + "x" + str(int(res_y)))
 
