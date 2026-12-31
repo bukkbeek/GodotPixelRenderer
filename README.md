@@ -8,7 +8,7 @@
   <img src="Sample/PixelRendererGif.gif" alt="Pixel Renderer" width="256" height="256">
 </div>
 
-A powerful **3D to Pixel Art Renderer** built with Godot that exports 3D models and animations into retro-style pixel art with customizable effects and frame by frame animation export capabilities.
+A powerful **3D to Pixel Art Renderer** built with Godot that turns 3D models and animations into retro-style pixel art, with customizable effects and frame-by-frame PNG export.
 
 ![Godot Badge](https://img.shields.io/badge/Godot-4.8+-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
@@ -38,29 +38,32 @@ Created by **[bukkbeek](https://bukkbeek.github.io/)**. Visit [bukkbeek.github.i
 
 [![AUR](https://img.shields.io/aur/version/godot-pixel-renderer-git?style=for-the-badge&logo=archlinux&logoColor=white)](https://aur.archlinux.org/packages/godot-pixel-renderer-git)
 
-*Note: Arch Linux version is independently maintained*
-
-
+- **GitHub**: the latest version, free. Open it in the Godot editor, see [Quick Start](#quick-start).
+- **Itch.io**: a ready-to-run app for Windows and Linux. It can be older than the version on GitHub.
+- **macOS**: there is no ready-made app, so run the project from the Godot editor.
+- **Arch Linux (AUR)**: independently maintained.
 
 ## Features
 
 ### Pixel Art Rendering
-- **Real-time 3D to pixel art conversion** with customizable pixelation (8-800 pixels)
-- **Color quantization** with adjustable steps (2-32 colors) and 8-color palette support
-- **Advanced shader effects**: edge detection, sharpening, dithering, and outlines
-- **Post-processing controls**: HSV adjustments, contrast, gamma, and brightness
-- **Specular and Normal map** export 
+- **Real-time 3D to pixel art conversion** at the resolution you export, square or not, set in pixels for width and height
+- **Color reduction** with adjustable color steps
+- **Palette remapping** to 8 colors: 16 built-in palettes, your own colors, or colors sampled from the model
+- **Shader effects**: sharpening, dithering and outlines
+- **Color adjustments**: hue, saturation, value, contrast, gamma and brightness
+- **Lighting**: key, fill and rim lights with their own strength, color and rotation
 
 ### Animation & Export
-- **Frame-by-frame animation export** to PNG sequences with progress tracking
-- **Flexible export settings**: custom frame ranges, variable FPS (1-120), resolution scaling
-- **GLB/GLTF model support** with animation playback controls and auto-refresh detection
-
+- **GLB/GLTF models** with animation playback, looping and frame range selection
+- **PNG sequences** at 1-120 FPS, with a transparent or colored background
+- **360° export**: renders the model from every angle, in steps as small as 0.5°, animated or as a still
+- **Normal maps** for 2D lighting, relative to the camera, so they work for side view and top-down
+- **Specular pass**
 
 ### User Experience
-- **Intuitive interface** with organized control panels and real-time preview
-- **Preset configurations** and console logging for detailed feedback
-- **Export management** with custom paths, filename prefixes, and batch capabilities
+- **Presets**: 7 built-in ones, and you can save your own
+- **Settings are remembered** between launches: effects, lights, and the model's position, rotation and scale
+- **Guides** for the axes, origin and floor, plus a log of what the app is doing
 
 <!-- Example Output GIFs -->
 <div align="center" style="display: flex; gap: 16px; justify-content: center;">
@@ -72,29 +75,32 @@ Created by **[bukkbeek](https://bukkbeek.github.io/)**. Visit [bukkbeek.github.i
 
 ### Installation
 
-1. **Clone and open:**
+You need [Godot 4.8](https://godotengine.org/download) or newer (the standard version, .NET is not needed).
+
+1. **Get the project:** clone it, or use `Code > Download ZIP` on GitHub.
    ```bash
    git clone https://github.com/bukkbeek/GodotPixelRenderer.git
-   cd GodotPixelRenderer
    ```
 
 2. **Launch in Godot:**
    - Import `project.godot`
    - Press `F5` to run
-   - Select `PixelRenderer/PixelRenderer.tscn` if prompted
-
 
 ### Basic Workflow
-1. **Load Model**: Click `Load Model` and select GLB/GLTF file
-2. **Configure Effects**: Adjust pixelation, colors, and shader parameters
-3. **Set Camera**: Position and frame your model using camera controls
-4. **Export**: Choose output directory, set frame range/FPS, and export PNG sequence
+1. **Load a model**: click `LOAD` and select a GLB or GLTF file. Its colors are sampled into the palette, and `REMAP` is turned on.
+2. **Frame it**: set the position, rotation and scale under `PREVIEW ADJUSTMENTS`.
+3. **Style it**: pick a preset, or adjust the colors, dithering and lighting. Turn `REMAP` off to keep the model's own colors.
+4. **Choose what to export**: select the animation, its `START` and `END` frames, the `FPS` and the resolution.
+5. **Export**: choose a folder with `EXPORT DIR`, add a file name prefix if you like, and click `EXPORT`.
 
-### Key Controls
-- **Animation**: Play/pause/stop buttons with loop toggle and frame range selection
-- **Camera**: XYZ positioning, rotation presets, and zoom controls
-- **Effects**: Pixelation slider, color steps, palette mode, and post-processing
-- **Export**: Directory selection, resolution scaling, and filename customization
+### Export Options
+- **`MODE`**: `Albedo` (the pixel art), `Normal` or `Specular`. Export each mode with the same settings to get matching images. Color effects do not apply to normal maps.
+- **`STILL`**: export only the current pose instead of the animation.
+- **`360`**: set `STEP` to the angle between images, for example 45 for 8 directions, then click `360`. The button next to it stops the export.
+- **`PREVIEW`**: export at the larger canvas size instead of the export resolution.
+- **`BG`**: fill the background with a color. It is transparent when off.
+
+Start and end frames count at 30 FPS, and files are numbered by those frames, such as `run_0005.png`. Lower export rates skip numbers. Above 30 FPS, files are numbered at the export rate. For a smooth loop, leave out the last frame.
 
 ## Technical Details
 
@@ -123,7 +129,7 @@ Sample/                       Default skeleton model and README images
 Settings are saved in Godot's user data folder (`user://`), and builds go to `Build/`, which git ignores.
 
 ### Export System
-Captures animation frames using SubViewport rendering with real-time pixel art effects, nearest-neighbor scaling, and PNG output with transparency support.
+The model is rendered in a SubViewport at a whole multiple of the export resolution. The pixel art shader runs on that image, which is then scaled down with nearest-neighbor sampling and saved as a PNG with transparency.
 
 ## Contributing & Support
 
@@ -132,10 +138,9 @@ Captures animation frames using SubViewport rendering with real-time pixel art e
 - Report issues on [GitHub Issues](https://github.com/bukkbeek/GodotPixelRenderer/issues)
 - Submit PRs and feature suggestions
 
-
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
 
 ## Changelog
 
@@ -148,6 +153,7 @@ This project is licensed under the MIT License.
 - Bug fix: the last frame of a trimmed animation was exported with the wrong pose
 - Bug fix: effect settings and light rotation are restored on the next launch
 - Bug fix: built-in presets use their own resolution
+- Bug fix: the dark canvas background no longer shifts sideways when the export resolution changes
 - Models without an animation export one image instead of many identical ones
 - Project files sorted into folders, scripts simplified
 
@@ -159,7 +165,7 @@ This project is licensed under the MIT License.
 
 ### v1.3 - April 29, 2026
 - `Main` updated to Godot 4.6
-- Static frame export by (by [Ignas](https://github.com/ignoxx))
+- Static frame export (by [Ignas](https://github.com/ignoxx))
 - Minor updates to UI & tooltips
 
 ### v1.2 - August 15, 2025
@@ -183,9 +189,7 @@ This project is licensed under the MIT License.
 
 ## Acknowledgments
 
-Thanks to the amzing **Godot** community, **Lospec** pixel art community, and **KayKit** for the default skeleton asset.
-
-
+Thanks to the amazing **Godot** community, the **Lospec** pixel art community, [KayKit](https://kaylousberg.itch.io/kaykit-skeletons) for the default skeleton asset, and everyone who contributed code or reported issues.
 
 ### AI Development assistance
 This project was developed with the assistance of **Claude Sonnet** through **Cursor** as a coding assistant. Since v1.4, it is maintained with the help of **Claude Code**.
