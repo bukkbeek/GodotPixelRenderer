@@ -1,5 +1,8 @@
 shader_type canvas_item;
 
+// Only pixelate and keep the exact colors (used for normal maps)
+uniform bool raw_output = false;
+
 // Pixelation
 uniform int target_x_pixel_count : hint_range(8, 800) = 256;
 uniform int target_y_pixel_count : hint_range(8, 800) = 256;
@@ -202,42 +205,11 @@ vec3 apply_dithering(vec3 color, vec2 screen_pos, sampler2D tex, vec2 uv, vec2 t
     return mix(color, dithered, final_blend);
 }
 
-void fragment() {
-    vec2 texture_size = vec2(textureSize(TEXTURE, 0));
-
-    // Sharpening, outlines and dithering are tuned for an 800px canvas. Measure them
-    // against that size so they look the same whatever size the model is rendered at.
-    vec2 effect_size = texture_size * (800.0 / max(texture_size.x, texture_size.y));
-
-    // Apply pixelation
-    vec2 pixel_uv = UV;
-
-    //if (target_x_pixel_count < int(texture_size.x) || target_y_pixel_count < int(texture_size.y)) {
-		//
-		//
-		////// Calculate how many source pixels map to one target pixel
-        ////float scale_factor = texture_size.x / float(target_x_pixel_count);
-        ////vec2 pixel_size = vec2(scale_factor) / texture_size;
-        ////pixel_uv = floor(UV / pixel_size) * pixel_size + pixel_size * 0.5;
-    //}
-	
-	float scale_x = texture_size.x / float(target_x_pixel_count);
-	float scale_y = texture_size.y / float(target_y_pixel_count);
-
-	float scale_factor = max(scale_x, scale_y);
-
-	if (scale_factor > 1.0) {
-		vec2 pixel_size = vec2(scale_factor) / texture_size;
-		pixel_uv = floor(UV / pixel_size) * pixel_size + pixel_size * 0.5;
-	}
-
-    // Get base color
-    vec4 tex_color = texture(TEXTURE, pixel_uv);
-    vec3 color = tex_color.rgb;
-
+// Every color effect, in order
+vec3 apply_effects(vec3 color, sampler2D tex, vec2 uv, vec2 effect_size) {
     // Apply sharpening
     if (sharpness > 0.0) {
-        color = apply_sharpening(TEXTURE, pixel_uv, effect_size);
+        color = apply_sharpening(tex, uv, effect_size);
     }
 
     // Apply HSV adjustments
@@ -262,7 +234,7 @@ void fragment() {
 
     // Apply edge detection for outlines
     if (outline_thickness > 0.0) {
-        vec3 edges = detect_edges(TEXTURE, pixel_uv, effect_size);
+        vec3 edges = detect_edges(tex, uv, effect_size);
         float edge_strength_calc = length(edges);
 
         if (edge_strength_calc > edge_strength) {
@@ -274,11 +246,40 @@ void fragment() {
 
     // Apply dithering (after all other processing)
     // Use pixelated coordinates so dithering appears on the pixelated result
-    vec2 screen_pos = pixel_uv * effect_size;
-    color = apply_dithering(color, screen_pos, TEXTURE, pixel_uv, effect_size);
+    vec2 screen_pos = uv * effect_size;
+    color = apply_dithering(color, screen_pos, tex, uv, effect_size);
 
     // Clamp final color
-    color = clamp(color, 0.0, 1.0);
+    return clamp(color, 0.0, 1.0);
+}
+
+void fragment() {
+    vec2 texture_size = vec2(textureSize(TEXTURE, 0));
+
+    // Sharpening, outlines and dithering are tuned for an 800px canvas. Measure them
+    // against that size so they look the same whatever size the model is rendered at.
+    vec2 effect_size = texture_size * (800.0 / max(texture_size.x, texture_size.y));
+
+    // Apply pixelation
+    vec2 pixel_uv = UV;
+
+    float scale_x = texture_size.x / float(target_x_pixel_count);
+    float scale_y = texture_size.y / float(target_y_pixel_count);
+
+    float scale_factor = max(scale_x, scale_y);
+
+    if (scale_factor > 1.0) {
+        vec2 pixel_size = vec2(scale_factor) / texture_size;
+        pixel_uv = floor(UV / pixel_size) * pixel_size + pixel_size * 0.5;
+    }
+
+    // Get base color
+    vec4 tex_color = texture(TEXTURE, pixel_uv);
+    vec3 color = tex_color.rgb;
+
+    if (!raw_output) {
+        color = apply_effects(color, TEXTURE, pixel_uv, effect_size);
+    }
 
     COLOR = vec4(color, tex_color.a);
 }

@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" load_steps=2 format=3 uid="uid://ck8lglovrtxoh"]
 
-[ext_resource type="Shader" uid="uid://dngf4tdv8ink7" path="res://PixelRenderer/data/NormalMaterial.gdshader" id="1_x0n5m"]
+[ext_resource type="Shader" uid="uid://dngf4tdv8ink7" path="res://PixelRenderer/data/shaders/NormalMaterial.gdshader" id="1_x0n5m"]
 
 [resource]
 render_priority = 0

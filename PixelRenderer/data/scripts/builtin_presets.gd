@@ -4,7 +4,8 @@ extends RefCounted
 # Built-in presets for the pixel material system
 static var PRESETS = {
 	"Default": {
-		"target_pixel_count": 512,
+		"target_x_pixel_count": 512,
+		"target_y_pixel_count": 512,
 		"color_steps": 8,
 		"edge_strength": 0.5,
 		"sharpness": 1.0,
@@ -33,7 +34,8 @@ static var PRESETS = {
 		"dither_color": Color(0.0, 0.0, 0.0, 1.0)
 	},
 	"High Contrast": {
-		"target_pixel_count": 256,
+		"target_x_pixel_count": 256,
+		"target_y_pixel_count": 256,
 		"color_steps": 4,
 		"edge_strength": 1.5,
 		"sharpness": 2.5,
@@ -62,7 +64,8 @@ static var PRESETS = {
 		"dither_color": Color(0.0, 0.0, 0.0, 1.0)
 	},
 	"Vintage": {
-		"target_pixel_count": 384,
+		"target_x_pixel_count": 384,
+		"target_y_pixel_count": 384,
 		"color_steps": 6,
 		"edge_strength": 0.3,
 		"sharpness": 0.8,
@@ -91,7 +94,8 @@ static var PRESETS = {
 		"dither_color": Color(0.3, 0.2, 0.1, 1.0)
 	},
 	"Neon": {
-		"target_pixel_count": 256,
+		"target_x_pixel_count": 256,
+		"target_y_pixel_count": 256,
 		"color_steps": 16,
 		"edge_strength": 1.0,
 		"sharpness": 2.0,
@@ -120,7 +124,8 @@ static var PRESETS = {
 		"dither_color": Color(1.0, 0.0, 1.0, 1.0)
 	},
 	"Retro Game": {
-		"target_pixel_count": 128,
+		"target_x_pixel_count": 128,
+		"target_y_pixel_count": 128,
 		"color_steps": 4,
 		"edge_strength": 0.8,
 		"sharpness": 1.5,
@@ -149,7 +154,8 @@ static var PRESETS = {
 		"dither_color": Color(0.0, 0.0, 0.0, 1.0)
 	},
 	"Monochrome": {
-		"target_pixel_count": 256,
+		"target_x_pixel_count": 256,
+		"target_y_pixel_count": 256,
 		"color_steps": 4,
 		"edge_strength": 1.0,
 		"sharpness": 1.8,
@@ -178,7 +184,8 @@ static var PRESETS = {
 		"dither_color": Color(0.0, 0.0, 0.0, 1.0)
 	},
 	"Pastel": {
-		"target_pixel_count": 384,
+		"target_x_pixel_count": 384,
+		"target_y_pixel_count": 384,
 		"color_steps": 12,
 		"edge_strength": 0.2,
 		"sharpness": 0.6,

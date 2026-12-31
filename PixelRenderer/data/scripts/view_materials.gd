@@ -1,49 +1,38 @@
 extends Node
+# Switches the loaded model between its own materials and the Normal/Specular passes
 
-# Signal emitted when a technical rendering mode (Normal/Specular) is selected
+# Emitted when a technical rendering mode (Normal/Specular) is selected
 signal technical_mode_selected(mode_name: String)
 
-const NORMAL_MATERIAL = preload("res://PixelRenderer/data/NormalMaterial.tres")
-const SPECULAR_MATERIAL = preload("res://PixelRenderer/data/SpecularMaterial.tres")
+const PIXEL_MATERIAL = preload("res://PixelRenderer/data/materials/PixelMaterial.tres")
+const MODE_MATERIALS = {
+	"Albedo": null,
+	"Normal": preload("res://PixelRenderer/data/materials/NormalMaterial.tres"),
+	"Specular": preload("res://PixelRenderer/data/materials/SpecularMaterial.tres"),
+}
 
 @onready var models_spawner: Node3D = %ModelsSpawner
-@onready var view_mode_dropdown : OptionButton = %ViewModeDropDown
+@onready var view_mode_dropdown: OptionButton = %ViewModeDropDown
 
-func item_selected(index : int):
-	var meshes = get_all_mesh_instances(get_all_children(models_spawner))
-	var selected_mode = view_mode_dropdown.get_item_text(index)
-	
-	match selected_mode:
-		"Albedo":
-			for mesh in meshes:
-				mesh.set_surface_override_material(0, null)
-		"Normal":
-			for mesh in meshes:
-				mesh.set_surface_override_material(0, NORMAL_MATERIAL)
-			# Emit signal for technical mode selection
-			technical_mode_selected.emit("Normal")
-		"Specular":
-			for mesh in meshes:
-				mesh.set_surface_override_material(0, SPECULAR_MATERIAL)
-			# Emit signal for technical mode selection
-			technical_mode_selected.emit("Specular")
-			
-			
-			
-func get_all_children(node) -> Array:
-	var nodes : Array = []
-	for N in node.get_children():
-		if N.get_child_count() > 0:
-			nodes.append(N)
-			nodes.append_array(get_all_children(N))
-		else:
-			nodes.append(N)
-	return nodes
+var current_mode: String = "Albedo"
 
-func get_all_mesh_instances(array : Array) -> Array[MeshInstance3D]:
-	var mesh_instances : Array[MeshInstance3D] = []
+func item_selected(index: int):
+	current_mode = view_mode_dropdown.get_item_text(index)
 	
-	for N in array:
-		if N is MeshInstance3D:
-			mesh_instances.append(N)
-	return mesh_instances
+	# Normal maps hold directions, not colors, so the color effects must not change them
+	PIXEL_MATERIAL.set_shader_parameter("raw_output", current_mode == "Normal")
+	
+	apply_to_model(models_spawner.get_loaded_model())
+	if current_mode != "Albedo":
+		technical_mode_selected.emit(current_mode)
+
+# Apply the current mode to a model. Also called for each newly loaded model.
+func apply_to_model(model: Node):
+	if model == null:
+		return
+	# material_override covers every surface and leaves the model's own materials in place
+	var meshes = model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		meshes.append(model)
+	for mesh in meshes:
+		mesh.material_override = MODE_MATERIALS[current_mode]

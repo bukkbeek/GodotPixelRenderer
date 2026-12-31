@@ -1,7 +1,11 @@
 extends Node3D
 
+# The root node, which runs the export
+@onready var renderer: Node3D = owner
+@onready var pixel_material_script: Node = renderer.get_node("PixelMaterial")
+@onready var view_materials: Node = renderer.get_node("ViewMaterials")
+
 # UI References
-@export var renderer: Node3D
 @onready var load_scene_button: Button = %LoadSceneButton
 @onready var load_scene_path: Label = %LoadScenePath
 
@@ -49,9 +53,6 @@ var auto_refresh_timer: Timer
 var last_animation_count: int = 0
 var last_model_node_count: int = 0
 
-# Reference to pixel_material for color sampling
-var pixel_material_script: Node
-
 func _ready():
 	# Initialize file dialog
 	_setup_file_dialog()
@@ -71,9 +72,6 @@ func _ready():
 	
 	# Setup auto-refresh timer
 	_setup_auto_refresh()
-	
-	# Get reference to pixel_material script for color sampling
-	_find_pixel_material_reference()
 
 func _setup_auto_refresh():
 	# Create auto-refresh timer to periodically check for animation changes
@@ -158,6 +156,9 @@ func _setup_animation_controls():
 	_update_play_button_visual()
 
 func _process(_delta):
+	# The export sets the animation position itself
+	if renderer.is_exporting:
+		return
 	
 	# Update slider position during playback (if not being dragged)
 	if current_animation_player != null and not is_slider_being_dragged:
@@ -185,7 +186,8 @@ func _process(_delta):
 				# Calculate relative position within trimmed range
 				var relative_position = current_position - trimmed_start_time
 				if trimmed_duration > 0 and relative_position >= 0:
-					anim_slider.value = (relative_position / trimmed_duration) * 100.0
+					# Only show the position: the value_changed signal would seek the animation
+					anim_slider.set_value_no_signal((relative_position / trimmed_duration) * 100.0)
 	
 	# Update button visuals
 	_update_play_button_visual()
@@ -230,7 +232,6 @@ func _load_model(path: String):
 	# Generate the scene
 	var scene = gltf.generate_scene(state)
 	
-	
 	if scene == null:
 		console._update("Failed to generate scene from: " + path)
 		load_scene_path.text = "Failed to generate scene: " + path.get_file()
@@ -249,12 +250,12 @@ func _load_model(path: String):
 	_update_path_label()
 	_setup_animation_player()
 	
-	# Apply Normal Shader
+	# Keep the selected view mode (Normal/Specular) for the new model
+	view_materials.apply_to_model(scene)
 	
-	
-	# Trigger color sampling when a model is loaded
-	if pixel_material_script != null:
-		# Wait a frame to ensure the model is fully rendered before sampling
+	# Sample the palette from the model's own colors, so not in the technical view modes
+	if view_materials.current_mode == "Albedo":
+		# Wait to ensure the model is fully rendered before sampling
 		await get_tree().process_frame
 		await get_tree().process_frame
 		pixel_material_script.sample_colors_from_render()
@@ -359,8 +360,6 @@ func _update_loop_button_visual():
 		anim_loop_toggle_button.button_pressed = false
 		anim_loop_toggle_button.modulate = button_normal_color  # Normal color
 
-# Animation Control Callbacks (removed - using new implementations below)
-
 func _on_loop_toggle_pressed():
 	is_loop_enabled = not is_loop_enabled
 	_update_loop_button_visual()
@@ -404,11 +403,15 @@ func _on_slider_value_changed(value: float):
 		console._update("Seeked to frame: " + str(int((target_position * animation_fps))) + " (position: " + str(target_position) + " seconds)")
 
 func _on_animation_finished(anim_name: String):
+	if renderer.is_exporting:
+		return
+	
 	console._update("Animation finished: " + anim_name)
 	
 	# Handle looping
 	if is_loop_enabled and current_animation_player != null:
 		current_animation_player.play(anim_name)
+		current_animation_player.seek(start_frame / animation_fps)
 		console._update("Looping animation: " + anim_name)
 	else:
 		# Reset slider to beginning
@@ -421,7 +424,8 @@ func _setup_frame_controls():
 		return
 	
 	var animation_length = current_animation_player.current_animation_length
-	total_frames = int(animation_length * animation_fps)
+	# The small margin keeps the last frame when the length is rounded, e.g. 28.9999 frames
+	total_frames = maxi(1, int(animation_length * animation_fps + 0.01))
 	
 	# Set spinbox ranges
 	start_spin.min_value = 0
@@ -478,7 +482,6 @@ func _update_play_button_visual():
 	else:
 		anim_play_button.modulate = button_normal_color  # Normal color
 
-# Override existing play function to include visual feedback
 func _on_play_pressed():
 	if current_animation_player == null:
 		return
@@ -498,7 +501,6 @@ func _on_play_pressed():
 			_update_play_button_visual()
 			console._update("Playing animation: " + anim_name + " from frame " + str(start_frame))
 
-# Override existing pause function to include visual feedback  
 func _on_pause_pressed():
 	if current_animation_player == null:
 		return
@@ -513,7 +515,6 @@ func _on_pause_pressed():
 	
 	_update_play_button_visual()
 
-# Override existing stop function to include visual feedback
 func _on_stop_pressed():
 	if current_animation_player == null:
 		return
@@ -534,25 +535,3 @@ func _update_path_label():
 # Public function to get the currently loaded model
 func get_loaded_model() -> Node3D:
 	return loaded_model
-
-# Public function to get the current model path
-func get_current_model_path() -> String:
-	return current_model_path
-
-# Public function to clear the loaded model
-func clear_loaded_model():
-	if loaded_model != null:
-		loaded_model.queue_free()
-		loaded_model = null
-		current_model_path = ""
-		_update_path_label()
-		console._update("Loaded model cleared") 
-
-func _find_pixel_material_reference():
-	# Find the PixelMaterial script node - it's a direct child of the root PixelRenderer node
-	var root_node = get_node("../../")  # Go up to the PixelRenderer root
-	pixel_material_script = root_node.get_node_or_null("PixelMaterial")
-	if pixel_material_script != null:
-		console._update("Found PixelMaterial script reference")
-	else:
-		console._update("WARNING: PixelMaterial script not found - color sampling will not work")

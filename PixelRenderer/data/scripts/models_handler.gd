@@ -38,8 +38,6 @@ var is_export_aborted: bool = false
 const ADJUSTMENT_CONFIG_FILE= "user://adjustment_config.cfg"
 
 func _ready():
-	# Set default values
-	#_reset_to_defaults()
 	_initialize_controls()
 	_apply_default_settings()
 	
@@ -76,7 +74,7 @@ func _on_360_export_abort_pressed():
 		is_export_aborted = true
 		
 func _on_360_export_pressed():
-	if is_exporting_360:
+	if is_exporting_360 or renderer.is_exporting:
 		return
 		
 	angle_increment = steps_360_render.value
@@ -85,15 +83,27 @@ func _on_360_export_pressed():
 
 	is_exporting_360 = true
 	is_export_aborted = false
+	if renderer.export_directory == "":
+		await _ask_for_export_directory()
+	
 	current_step = 0
 	total_steps = int(360.0 / angle_increment)
 	base_prefix = renderer.prefix_text.text.strip_edges()
 	
 	process_next_export_step()
 
+# Open the folder dialog and wait. Closing it without a folder aborts the export.
+func _ask_for_export_directory():
+	var on_canceled = func(): is_export_aborted = true
+	renderer.file_dialog.canceled.connect(on_canceled)
+	renderer.start_export()
+	while renderer.export_directory == "" and not is_export_aborted:
+		await get_tree().process_frame
+	renderer.file_dialog.canceled.disconnect(on_canceled)
+
 func process_next_export_step():
 	if current_step >= total_steps or is_export_aborted:
-		print("Экспорт 360 завершен или прерван.")
+		renderer.console._update("360 export aborted" if is_export_aborted else "360 export finished")
 		is_exporting_360 = false
 		is_export_aborted = false
 		renderer.prefix_text.text = base_prefix
@@ -111,11 +121,6 @@ func process_next_export_step():
 		renderer.prefix_text.text = "frame_" + str(current_angle)
 	else:
 		renderer.prefix_text.text = base_prefix + "_" + str(current_angle)
-	
-	if renderer.export_directory == "":
-		renderer.start_export()
-		while renderer.export_directory == "":
-			await get_tree().process_frame
 	
 	renderer.start_export()
 	
@@ -166,7 +171,6 @@ func _apply_default_settings():
 	var config = ConfigFile.new()
 	config.load(ADJUSTMENT_CONFIG_FILE)
 	
-	# Apply default settings to lights
 	x_pos_spin.value = config.get_value("position", "x", DEFAULT_SETTINGS.position.x)
 	y_pos_spin.value = config.get_value("position", "y", DEFAULT_SETTINGS.position.y)
 	z_pos_spin.value = config.get_value("position", "z", DEFAULT_SETTINGS.position.z)
@@ -184,7 +188,6 @@ func _apply_default_settings():
 func _save_settings():
 	var config = ConfigFile.new()
 	
-	# Save Key Light settings
 	config.set_value("position", "x", x_pos_spin.value)
 	config.set_value("position", "y", y_pos_spin.value)
 	config.set_value("position", "z", z_pos_spin.value)
@@ -200,7 +203,10 @@ func _save_settings():
 		print("Failed to save adjustment settings: ", error)
 	
 func _on_single_export_finished():
-	# Renderer сообщил, что закончил. Переходим к следующему шагу.
+	# Every export ends here, so ignore the ones that are not part of a 360 export
+	if not is_exporting_360:
+		return
+	
 	current_step += 1
 	# Wait extra frames to ensure viewport has fully rendered before next rotation
 	await get_tree().process_frame

@@ -11,7 +11,7 @@ extends Control
 
 @onready var floor_color_picker: ColorPickerButton = %FloorColorPicker
 
-const GIZMO = preload("res://PixelRenderer/data/Gizmo.tres")
+const GIZMO = preload("res://PixelRenderer/data/materials/Gizmo.tres")
 
 # Toggle states - default to false (off)
 var axis_visible: bool = false

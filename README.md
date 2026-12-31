@@ -99,11 +99,28 @@ Created by **[bukkbeek](https://bukkbeek.github.io/)**. Visit [bukkbeek.github.i
 ## Technical Details
 
 ### Project structure
-- **`PixelRenderer.gd`**: Main controller and export system
-- **`models_handler.gd`**: 3D model positioning and camera controls
-- **`models_spawner.gd`**: Model loading and animation management
-- **`pixel_material.gd`**: Shader parameter management
+```
+PixelRenderer/
+  PixelRenderer.tscn          Main scene (the whole interface)
+  data/
+    scripts/                  Code, see below
+    shaders/                  Pixel art effect, normal map and specular passes
+    materials/                Materials that use the shaders
+    theme/, icons/            Interface look
+Sample/                       Default skeleton model and README images
+```
+
+- **`pixel_renderer.gd`**: Main controller and export system
+- **`models_spawner.gd`**: Model loading and animation playback
+- **`models_handler.gd`**: Model position, rotation, zoom and 360 export
+- **`view_materials.gd`**: Albedo, Normal and Specular modes
+- **`pixel_material.gd`**: Effect settings, presets and palettes. The comment at the top explains how to add a setting
+- **`builtin_presets.gd`**, **`builtin_color_presets.gd`**: The presets that come with the app
+- **`lighting.gd`**: Key, fill and rim lights
+- **`console_controller.gd`**: Log panel
 - **`PixelArt.gdshader`**: Custom pixel art rendering with Sobel edge detection and Bayer dithering
+
+Settings are saved in Godot's user data folder (`user://`), and builds go to `Build/`, which git ignores.
 
 ### Export System
 Captures animation frames using SubViewport rendering with real-time pixel art effects, nearest-neighbor scaling, and PNG output with transparency support.
@@ -121,6 +138,18 @@ Captures animation frames using SubViewport rendering with real-time pixel art e
 This project is licensed under the MIT License.
 
 ## Changelog
+
+### v1.4.1 - December 31, 2026
+- Bug fix: normal maps now keep their exact values, the color effects no longer change them
+- Bug fix: export FPS is now accurate. Rates such as 12 or 20 exported too many images, and rates above 30 too few
+- Bug fix: Normal and Specular modes cover models with several materials, and stay on when a new model is loaded
+- Bug fix: a normal export no longer clears the file name prefix or continues an aborted 360 export
+- Bug fix: 360 export supports half-degree angles such as 22.5, keeps the pose with STILL, and can be canceled at the folder dialog
+- Bug fix: the last frame of a trimmed animation was exported with the wrong pose
+- Bug fix: effect settings and light rotation are restored on the next launch
+- Bug fix: built-in presets use their own resolution
+- Models without an animation export one image instead of many identical ones
+- Project files sorted into folders, scripts simplified
 
 ### v1.4 - December 31, 2026
 - `Main` updated to Godot 4.8

@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://y4o6ttmh8hb4"]
 
-[ext_resource type="Script" uid="uid://dhq1ywbp8nv12" path="res://PixelRenderer/data/scripts/PixelRenderer.gd" id="1_5ibnk"]
-[ext_resource type="Material" uid="uid://dn8s72rfum4y4" path="res://PixelRenderer/data/Gizmo.tres" id="2_6vt7t"]
-[ext_resource type="Theme" uid="uid://bcwmv53i5brfs" path="res://PixelRenderer/data/theme.tres" id="2_l23g4"]
-[ext_resource type="Material" uid="uid://bmhdt60ax1int" path="res://PixelRenderer/data/PixelMaterial.tres" id="3_v52r1"]
+[ext_resource type="Script" uid="uid://dhq1ywbp8nv12" path="res://PixelRenderer/data/scripts/pixel_renderer.gd" id="1_5ibnk"]
+[ext_resource type="Material" uid="uid://dn8s72rfum4y4" path="res://PixelRenderer/data/materials/Gizmo.tres" id="2_6vt7t"]
+[ext_resource type="Theme" uid="uid://bcwmv53i5brfs" path="res://PixelRenderer/data/theme/theme.tres" id="2_l23g4"]
+[ext_resource type="Material" uid="uid://bmhdt60ax1int" path="res://PixelRenderer/data/materials/PixelMaterial.tres" id="3_v52r1"]
 [ext_resource type="Texture2D" uid="uid://dt7vukhh5pm4c" path="res://PixelRenderer/data/icons/anim_play.png" id="4_6wj3c"]
 [ext_resource type="Texture2D" uid="uid://75s28vduypuu" path="res://PixelRenderer/data/icons/folder.png" id="4_sen5r"]
 [ext_resource type="Texture2D" uid="uid://d3o8isbpbhfrw" path="res://PixelRenderer.png" id="4_x1hdl"]
@@ -32,7 +32,7 @@
 [ext_resource type="Texture2D" uid="uid://8aamt3gec8d5" path="res://PixelRenderer/data/icons/save.png" id="22_6vt7t"]
 [ext_resource type="Script" uid="uid://bl5gdvkylmyg8" path="res://PixelRenderer/data/scripts/models_spawner.gd" id="22_t0cwl"]
 [ext_resource type="Texture2D" uid="uid://b1eg0gu4npj5r" path="res://PixelRenderer/data/icons/delete.png" id="23_ilx0h"]
-[ext_resource type="Script" uid="uid://d08tfpyxc4pu1" path="res://PixelRenderer/data/scripts/ConsoleController.gd" id="26_g6ha7"]
+[ext_resource type="Script" uid="uid://d08tfpyxc4pu1" path="res://PixelRenderer/data/scripts/console_controller.gd" id="26_g6ha7"]
 [ext_resource type="Texture2D" uid="uid://ba0atb8hsd4yf" path="res://PixelRenderer/data/icons/export_terminate.png" id="26_owbk2"]
 [ext_resource type="PackedScene" uid="uid://6f4rhpj0da3q" path="res://Sample/Skeleton_Minion.glb" id="27_wwtbg"]
 [ext_resource type="Script" uid="uid://1oqvcrn8dkab" path="res://PixelRenderer/data/scripts/view_materials.gd" id="34_owbk2"]
@@ -517,11 +517,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 max_value = 360.0
+step = 0.5
 
 [node name="ModelRotationSpinBox" type="SpinBox" parent="MainUI/LeftPanel/HBoxContainer10" unique_id=1351070892]
 unique_name_in_owner = true
 layout_mode = 2
 max_value = 360.0
+step = 0.5
 alignment = 2
 
 [node name="Label2" type="Label" parent="MainUI/LeftPanel/HBoxContainer10" unique_id=1827558133]
@@ -1272,6 +1274,7 @@ horizontal_alignment = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
+min_value = 2.0
 value = 8.0
 allow_greater = true
 

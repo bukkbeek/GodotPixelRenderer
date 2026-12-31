@@ -1,6 +1,6 @@
 [gd_resource type="Theme" load_steps=2 format=3 uid="uid://bcwmv53i5brfs"]
 
-[ext_resource type="FontFile" uid="uid://2bf4cirl63au" path="res://PixelRenderer/data/ShareTechMono.ttf" id="1_vjm2x"]
+[ext_resource type="FontFile" uid="uid://2bf4cirl63au" path="res://PixelRenderer/data/theme/ShareTechMono.ttf" id="1_vjm2x"]
 
 [resource]
 default_font = ExtResource("1_vjm2x")

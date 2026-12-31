@@ -3,12 +3,12 @@
 importer="font_data_dynamic"
 type="FontFile"
 uid="uid://2bf4cirl63au"
-path="res://.godot/imported/ShareTechMono.ttf-3e39e6888805cf94adfbadf5a04206e2.fontdata"
+path="res://.godot/imported/ShareTechMono.ttf-2ea3bcc3f3f5e234a913d2396903fc21.fontdata"
 
 [deps]
 
-source_file="res://PixelRenderer/data/ShareTechMono.ttf"
-dest_files=["res://.godot/imported/ShareTechMono.ttf-3e39e6888805cf94adfbadf5a04206e2.fontdata"]
+source_file="res://PixelRenderer/data/theme/ShareTechMono.ttf"
+dest_files=["res://.godot/imported/ShareTechMono.ttf-2ea3bcc3f3f5e234a913d2396903fc21.fontdata"]
 
 [params]
 

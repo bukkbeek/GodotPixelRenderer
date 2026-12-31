@@ -1,20 +1,9 @@
-# Godot 4+ specific ignores
+# Godot editor cache
 .godot/
-.godot\
-.nomedia
 
-# Godot-specific ignores
-.import/
-export.cfg
+# Exported builds and rendered images
+/Build/
+/Render/
+
+# Export passwords and keys
 export_credentials.cfg
-
-# Imported translations (automatically generated from CSV files)
-*.translation
-
-# Mono-specific ignores
-.mono/
-data_*/
-mono_crash.*.json
-/.godot
-
-/Render
