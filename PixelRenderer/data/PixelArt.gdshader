@@ -205,6 +205,10 @@ vec3 apply_dithering(vec3 color, vec2 screen_pos, sampler2D tex, vec2 uv, vec2 t
 void fragment() {
     vec2 texture_size = vec2(textureSize(TEXTURE, 0));
 
+    // Sharpening, outlines and dithering are tuned for an 800px canvas. Measure them
+    // against that size so they look the same whatever size the model is rendered at.
+    vec2 effect_size = texture_size * (800.0 / max(texture_size.x, texture_size.y));
+
     // Apply pixelation
     vec2 pixel_uv = UV;
 
@@ -233,7 +237,7 @@ void fragment() {
 
     // Apply sharpening
     if (sharpness > 0.0) {
-        color = apply_sharpening(TEXTURE, pixel_uv, texture_size);
+        color = apply_sharpening(TEXTURE, pixel_uv, effect_size);
     }
 
     // Apply HSV adjustments
@@ -258,7 +262,7 @@ void fragment() {
 
     // Apply edge detection for outlines
     if (outline_thickness > 0.0) {
-        vec3 edges = detect_edges(TEXTURE, pixel_uv, texture_size);
+        vec3 edges = detect_edges(TEXTURE, pixel_uv, effect_size);
         float edge_strength_calc = length(edges);
 
         if (edge_strength_calc > edge_strength) {
@@ -270,8 +274,8 @@ void fragment() {
 
     // Apply dithering (after all other processing)
     // Use pixelated coordinates so dithering appears on the pixelated result
-    vec2 screen_pos = pixel_uv * texture_size;
-    color = apply_dithering(color, screen_pos, TEXTURE, pixel_uv, texture_size);
+    vec2 screen_pos = pixel_uv * effect_size;
+    color = apply_dithering(color, screen_pos, TEXTURE, pixel_uv, effect_size);
 
     // Clamp final color
     color = clamp(color, 0.0, 1.0);

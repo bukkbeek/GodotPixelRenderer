@@ -59,8 +59,12 @@ var canvas_update_timer: Timer
 # Cached texture for FPS-controlled display
 var cached_texture: ImageTexture
 
-# Base canvas size - always 800x800
+# On-screen canvas size - the export aspect ratio fitted into 800x800
 var BASE_CANVAS_SIZE: Vector2 = Vector2(800, 800)
+
+# Size the model is rendered at - always a whole multiple of the export resolution,
+# so every exported pixel maps to an equal block of rendered pixels
+var render_size: Vector2i = Vector2i(800, 800)
 
 # Animation export variables
 var animation_player: AnimationPlayer = null
@@ -172,9 +176,10 @@ func _on_resolution_changed(value: float):
 	else:
 		BASE_CANVAS_SIZE = Vector2(800*(float(res_x) / float(res_y)), 800)
 		
-	print_debug(BASE_CANVAS_SIZE)
-	print_debug(res_x)
-	print_debug(res_y)
+	# Use the whole multiple of the export resolution that lands closest to 800px
+	var render_scale = maxi(1, roundi(800.0 / maxf(res_x, res_y)))
+	render_size = Vector2i(int(res_x), int(res_y)) * render_scale
+	
 	if BASE_CANVAS_SIZE.x > BASE_CANVAS_SIZE.y:
 		renderer_container.vertical = true
 		texture_rect.custom_minimum_size = BASE_CANVAS_SIZE
@@ -190,8 +195,9 @@ func _on_resolution_changed(value: float):
 		left_renderer.custom_minimum_size = Vector2(int(offset_x), 800 )
 		right_renderer.custom_minimum_size = Vector2(int(offset_x), 800)
 		viewport_background.position =Vector2(555+int(offset_x), 0)
-	print_debug(texture_rect.custom_minimum_size)
-	sub_viewport.size = BASE_CANVAS_SIZE
+	# Both resolutions can change in the same frame (e.g. presets), so force a new layout
+	renderer_container.queue_sort()
+	sub_viewport.size = render_size
 	viewport_background.custom_minimum_size = BASE_CANVAS_SIZE
 	viewport_background.size = BASE_CANVAS_SIZE
 	_update_canvas_size_label()
@@ -408,13 +414,8 @@ func _capture_control_node() -> Image:
 		console._update("ERROR: Renderer control node is null")
 		return null
 	
-	# Get the size of the control node
-	var size = renderer.size
-	if size.x <= 0 or size.y <= 0:
-		console._update("ERROR: Renderer control node has invalid size: " + str(size))
-		return null
-	
-	console._update("Capturing frame at size: " + str(size))
+	# Capture at the render size, not at the on-screen size of the control
+	console._update("Capturing frame at size: " + str(render_size))
 	
 	# CRITICAL: Force main SubViewport to render a fresh frame before cloning
 	# This ensures the TextureRect has the latest image
@@ -424,7 +425,7 @@ func _capture_control_node() -> Image:
 	
 	# Create a SubViewport to render the control
 	capture_viewport = SubViewport.new()
-	capture_viewport.size = Vector2i(size)
+	capture_viewport.size = render_size
 	capture_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	
 	# Enable transparency in the SubViewport
@@ -439,6 +440,11 @@ func _capture_control_node() -> Image:
 	# Clone the renderer node and its children
 	renderer_clone = renderer.duplicate(DUPLICATE_USE_INSTANTIATION)
 	capture_viewport.add_child(renderer_clone)
+	
+	# Make the clone fill the capture viewport, whatever the on-screen layout is
+	renderer_clone.get_node(renderer.get_path_to(texture_rect)).custom_minimum_size = Vector2.ZERO
+	renderer_clone.position = Vector2.ZERO
+	renderer_clone.size = Vector2(render_size)
 	
 	# Restore main viewport update mode
 	sub_viewport.render_target_update_mode = original_update_mode
@@ -612,7 +618,7 @@ func _update_canvas_size_label():
 	
 	#var scale_text = " | *" + str(scale_factor) + " upscaled"
 	
-	canvas_size_label.text = "Canvas " + str(BASE_CANVAS_SIZE) + "px | Export Res. " + str(resolution_x.value) + "px :"+ str(resolution_y.value) + "px" 
+	canvas_size_label.text = "Canvas " + str(render_size) + "px | Export Res. " + str(resolution_x.value) + "px :"+ str(resolution_y.value) + "px" 
 
 func _on_bg_color_toggled(button_pressed: bool):
 	_update_bg_color_visibility()

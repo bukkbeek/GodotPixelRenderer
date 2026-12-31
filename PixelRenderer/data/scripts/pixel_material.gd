@@ -752,8 +752,9 @@ func _on_sample_colors_pressed():
 	sample_colors_from_render()
 
 # Signal handlers
-func _on_target_pixel_count_changed(value: float):
-	PIXEL_MATERIAL.set_shader_parameter("target_pixel_count", int(value))
+func _on_target_pixel_count_changed(_value: float):
+	PIXEL_MATERIAL.set_shader_parameter("target_x_pixel_count", int(target_x_pixel_count_spin.value))
+	PIXEL_MATERIAL.set_shader_parameter("target_y_pixel_count", int(target_y_pixel_count_spin.value))
 	_save_current_values()
 
 func _on_color_steps_changed(value: float):
