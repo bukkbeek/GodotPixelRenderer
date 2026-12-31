@@ -56,9 +56,12 @@ Created by **[bukkbeek](https://bukkbeek.github.io/)**. Visit [bukkbeek.github.i
 ### Animation & Export
 - **GLB/GLTF models** with animation playback, looping and frame range selection
 - **PNG sequences** at 1-120 FPS, with a transparent or colored background
+- **Sprite sheets**: the whole animation in one PNG, with a row for each angle in a 360° export
 - **360° export**: renders the model from every angle, in steps as small as 0.5°, animated or as a still
 - **Normal maps** for 2D lighting, relative to the camera, so they work for side view and top-down
 - **Specular pass**
+- **Toon mode**: flat light and shadow with a hard edge, in the model's own colors
+- **Command-line export** for scripts and batch jobs
 
 ### User Experience
 - **Presets**: 7 built-in ones, and you can save your own
@@ -94,13 +97,26 @@ You need [Godot 4.8](https://godotengine.org/download) or newer (the standard ve
 5. **Export**: choose a folder with `EXPORT DIR`, add a file name prefix if you like, and click `EXPORT`.
 
 ### Export Options
-- **`MODE`**: `Albedo` (the pixel art), `Normal` or `Specular`. Export each mode with the same settings to get matching images. Color effects do not apply to normal maps.
+- **`MODE`**: `Albedo` (the pixel art), `Normal`, `Specular` or `Toon` (the pixel art with flat, cartoon-like lighting). Export each mode with the same settings to get matching images. Color effects do not apply to normal maps.
 - **`STILL`**: export only the current pose instead of the animation.
 - **`360`**: set `STEP` to the angle between images, for example 45 for 8 directions, then click `360`. The button next to it stops the export.
+- **`SHEET`**: export one sprite sheet, such as `run_sheet.png`, instead of separate images. Each animation gets one row, and `360` adds a row for each angle. To wrap the rows, set the number of images per row in the box that appears next to it. The log shows the columns and rows, for `Hframes` and `Vframes` in a Godot `Sprite2D`.
 - **`PREVIEW`**: export at the larger canvas size instead of the export resolution.
 - **`BG`**: fill the background with a color. It is transparent when off.
 
 Start and end frames count at 30 FPS, and files are numbered by those frames, such as `run_0005.png`. Lower export rates skip numbers. Above 30 FPS, files are numbered at the export rate. For a smooth loop, leave out the last frame.
+
+### Command Line
+Scripts can export without using the interface. For example, this makes a sprite sheet of a walk cycle in 8 directions:
+```bash
+godot --path path/to/GodotPixelRenderer -- --export --output=C:/sprites --model=C:/models/knight.glb --animation=Walk --size=64 --fps=12 --step=45 --sheet --prefix=knight
+```
+- The `--` before `--export` is needed. Use `--help` instead of `--export` to list all options.
+- Anything you leave out uses the settings from your last session in the app, so you can set the look there once and use it for many models. An export from the command line does not change those settings.
+- Use full paths. Others start from the project folder.
+- The exit code is 0 when the export worked and 1 when it failed.
+- A window opens during the export, because rendering needs one. `--headless` does not work.
+- Open the project in the Godot editor once before the first export, so that its files are imported.
 
 ## Technical Details
 
@@ -119,7 +135,8 @@ Sample/                       Default skeleton model and README images
 - **`pixel_renderer.gd`**: Main controller and export system
 - **`models_spawner.gd`**: Model loading and animation playback
 - **`models_handler.gd`**: Model position, rotation, zoom and 360 export
-- **`view_materials.gd`**: Albedo, Normal and Specular modes
+- **`view_materials.gd`**: Albedo, Normal, Specular and Toon modes
+- **`command_line.gd`**: Command-line export. The comment at the top explains how to add an option
 - **`pixel_material.gd`**: Effect settings, presets and palettes. The comment at the top explains how to add a setting
 - **`builtin_presets.gd`**, **`builtin_color_presets.gd`**: The presets that come with the app
 - **`lighting.gd`**: Key, fill and rim lights
@@ -129,7 +146,7 @@ Sample/                       Default skeleton model and README images
 Settings are saved in Godot's user data folder (`user://`), and builds go to `Build/`, which git ignores.
 
 ### Export System
-The model is rendered in a SubViewport at a whole multiple of the export resolution. The pixel art shader runs on that image, which is then scaled down with nearest-neighbor sampling and saved as a PNG with transparency.
+The model is rendered in a SubViewport at a whole multiple of the export resolution. The pixel art shader runs on that image, which is then scaled down with nearest-neighbor sampling and saved as a PNG with transparency, or placed in the sprite sheet.
 
 ## Contributing & Support
 
@@ -143,6 +160,11 @@ The model is rendered in a SubViewport at a whole multiple of the export resolut
 This project is licensed under the [MIT License](LICENSE).
 
 ## Changelog
+
+### v1.5 - December 31, 2026
+- Sprite sheet export with `SHEET`, also for 360 exports ([#18](https://github.com/bukkbeek/GodotPixelRenderer/issues/18))
+- Command-line export ([#19](https://github.com/bukkbeek/GodotPixelRenderer/issues/19))
+- `Toon` mode ([#21](https://github.com/bukkbeek/GodotPixelRenderer/issues/21))
 
 ### v1.4.1 - December 31, 2026
 - Bug fix: normal maps now keep their exact values, the color effects no longer change them

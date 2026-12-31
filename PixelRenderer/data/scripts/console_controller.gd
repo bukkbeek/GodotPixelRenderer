@@ -21,6 +21,8 @@ func _ready():
 
 func _update(message: String):
 	last_message = message
+	if CommandLine.is_active():
+		print(message)
 	var log_file = FileAccess.open(LOG_FILE_PATH, FileAccess.READ_WRITE)
 	if log_file:
 		log_file.seek_end()

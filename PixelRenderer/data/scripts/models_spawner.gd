@@ -216,7 +216,8 @@ func _on_file_selected(path: String):
 	# Load the selected GLB/GLTF file
 	_load_model(path)
 
-func _load_model(path: String):
+# Returns whether the model was loaded
+func _load_model(path: String, sample_colors: bool = true) -> bool:
 	# Load the GLB/GLTF file
 	var gltf = GLTFDocument.new()
 	var state = GLTFState.new()
@@ -227,7 +228,7 @@ func _load_model(path: String):
 	if error != OK:
 		console._update("Failed to load model: " + path)
 		load_scene_path.text = "Failed to load: " + path.get_file()
-		return
+		return false
 	
 	# Generate the scene
 	var scene = gltf.generate_scene(state)
@@ -235,7 +236,7 @@ func _load_model(path: String):
 	if scene == null:
 		console._update("Failed to generate scene from: " + path)
 		load_scene_path.text = "Failed to generate scene: " + path.get_file()
-		return
+		return false
 	
 	# Remove previously loaded model (including temp model) if exists
 	if loaded_model != null:
@@ -254,13 +255,14 @@ func _load_model(path: String):
 	view_materials.apply_to_model(scene)
 	
 	# Sample the palette from the model's own colors, so not in the technical view modes
-	if view_materials.current_mode == "Albedo":
+	if sample_colors and not view_materials.is_technical_mode():
 		# Wait to ensure the model is fully rendered before sampling
 		await get_tree().process_frame
 		await get_tree().process_frame
 		pixel_material_script.sample_colors_from_render()
 	
 	console._update("Successfully loaded model: " + path)
+	return true
 
 func _setup_animation_player():
 	# Find AnimationPlayer in the loaded model

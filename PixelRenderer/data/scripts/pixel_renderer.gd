@@ -11,6 +11,8 @@ signal single_export_finished
 
 @onready var fps_spin_box: SpinBox = %FpsSpin
 @onready var ignore_fps: CheckBox = %IgnoreAnimation
+@onready var sheet_check_box: CheckBox = %SheetCheckBox
+@onready var sheet_columns_spin: SpinBox = %SheetColumnsSpin
 
 @onready var left_renderer: Control = %LeftRenderer
 @onready var renderer: PanelContainer = %Renderer
@@ -66,6 +68,18 @@ var export_frame_index: int = 0
 
 var capture_viewport: SubViewport = null
 
+# True when the last export stopped early or could not save an image
+var export_failed: bool = false
+
+# Largest sprite sheet side in pixels, the texture size limit of most graphics cards
+const MAX_SHEET_SIZE: int = 16384
+
+# Sprite sheet export. A normal export makes one strip of images, a 360 export one for each angle.
+var is_exporting_sheet: bool = false
+var is_exporting_360: bool = false
+var sheet_strip_count: int = 1
+var sheet_strips: Array[Array] = []
+
 func _ready():
 	# Initialize console
 	console._update("EffectBlocks PixelRenderer")
@@ -95,6 +109,7 @@ func _ready():
 	file_dialog.dir_selected.connect(_on_directory_selected)
 	bg_color_check_box.toggled.connect(_on_bg_color_toggled)
 	bg_color_picker.color_changed.connect(_on_bg_color_changed)
+	sheet_check_box.toggled.connect(func(pressed): sheet_columns_spin.visible = pressed)
 	
 	# Setup View Modes
 	_setup_view_mode_dropdown()
@@ -227,6 +242,10 @@ func _start_export():
 		console._update("No export directory selected")
 		return
 	
+	export_failed = false
+	if not is_exporting_360:
+		_begin_sheet(1)
+	
 	if console.console_container_expanded:
 		console._on_expand_log_button_pressed()
 	
@@ -244,11 +263,23 @@ func _start_export():
 		start_frame = int(models_spawner.start_spin.value)
 		end_frame = int(models_spawner.end_spin.value)
 		if start_frame >= end_frame:
-			console._update("Invalid frame range: start_frame must be less than end_frame")
+			console._update("ERROR: Invalid frame range: start_frame must be less than end_frame")
+			export_failed = true
 			single_export_finished.emit()
 			return
 		frames = _get_export_frames()
-		
+	
+	if is_exporting_sheet:
+		# Check the size first, so that a long export does not fail at the end
+		var sheet_size = _get_sheet_grid(sheet_strip_count, frames.size()) * _get_image_size()
+		if maxi(sheet_size.x, sheet_size.y) > MAX_SHEET_SIZE:
+			console._update("ERROR: The sprite sheet would be %dx%d px, the limit is %d. Use a lower resolution, fewer images or another number of columns" % [sheet_size.x, sheet_size.y, MAX_SHEET_SIZE])
+			export_failed = true
+			single_export_finished.emit()
+			return
+		sheet_strips.append([])
+	
+	if animation_player:
 		# Store the current state, then hold the animation still so that the export can step through it
 		was_playing_before_export = animation_player.is_playing()
 		original_animation_position = 0.0
@@ -300,23 +331,87 @@ func _export_frame(frame: float):
 	var image = await _capture_control_node()
 	if not image:
 		console._update("ERROR: Failed to capture frame " + str(export_frame_index + 1))
+		export_failed = true
 		return
 	
 	# Scale to the export resolution, except for the high resolution preview
-	var target_size = Vector2i(int(resolution_x.value), int(resolution_y.value))
-	if not preview_image_check_box.button_pressed and image.get_size() != target_size:
+	var target_size = _get_image_size()
+	if image.get_size() != target_size:
 		image.resize(target_size.x, target_size.y, Image.INTERPOLATE_NEAREST)
 	
+	if is_exporting_sheet:
+		sheet_strips.back().append(image)
+	else:
+		_save_image(image, "%s_%04d.png" % [_get_file_prefix(), _get_file_number(frame)])
+
+# Size of each exported image
+func _get_image_size() -> Vector2i:
+	if preview_image_check_box.button_pressed:
+		return render_size
+	return Vector2i(int(resolution_x.value), int(resolution_y.value))
+
+func _get_file_prefix() -> String:
 	var prefix = prefix_text.text.strip_edges()
-	if prefix.is_empty():
-		prefix = "frame"
-	var filename = "%s_%04d.png" % [prefix, _get_file_number(frame)]
-	
+	return "frame" if prefix.is_empty() else prefix
+
+func _save_image(image: Image, filename: String):
 	var error = image.save_png(export_directory.path_join(filename))
 	if error != OK:
 		console._update("ERROR: Failed to save " + filename + " - " + error_string(error))
+		export_failed = true
 	else:
 		console._update("✓ Exported " + filename + " (" + str(image.get_width()) + "x" + str(image.get_height()) + ")")
+
+# --- Sprite sheet ---
+
+func _begin_sheet(strip_count: int):
+	is_exporting_sheet = sheet_check_box.button_pressed
+	sheet_strip_count = strip_count
+	sheet_strips.clear()
+
+# The 360 export calls these two around its series of exports, which all go into one sheet
+func begin_360_export(angle_count: int):
+	is_exporting_360 = true
+	_begin_sheet(angle_count)
+
+func end_360_export(is_complete: bool):
+	is_exporting_360 = false
+	if is_exporting_sheet and is_complete:
+		_save_sheet()
+	sheet_strips.clear()
+
+# Columns and rows of the sheet. Every strip starts on a new row.
+func _get_sheet_grid(strip_count: int, strip_length: int) -> Vector2i:
+	# Still images from a 360 export are one strip of angles
+	if strip_length == 1:
+		strip_length = strip_count
+		strip_count = 1
+	var columns = int(sheet_columns_spin.value)
+	if columns == 0:
+		# One row, unless it gets too wide
+		columns = maxi(1, MAX_SHEET_SIZE / _get_image_size().x)
+	columns = mini(columns, strip_length)
+	return Vector2i(columns, ceili(float(strip_length) / columns) * strip_count)
+
+func _save_sheet():
+	var strip_length = sheet_strips[0].size() if not sheet_strips.is_empty() else 0
+	if strip_length == 0:
+		return
+	
+	var grid = _get_sheet_grid(sheet_strips.size(), strip_length)
+	var cell = sheet_strips[0][0].get_size()
+	var sheet = Image.create_empty(grid.x * cell.x, grid.y * cell.y, false, Image.FORMAT_RGBA8)
+	var rows_per_strip = 0 if strip_length == 1 else grid.y / sheet_strips.size()
+	
+	for strip in sheet_strips.size():
+		for i in sheet_strips[strip].size():
+			# Still images from a 360 export are one strip of angles
+			var index = strip if strip_length == 1 else i
+			var row = index / grid.x + strip * rows_per_strip
+			sheet.blit_rect(sheet_strips[strip][i], Rect2i(Vector2i.ZERO, cell), Vector2i(index % grid.x, row) * cell)
+	
+	_save_image(sheet, _get_file_prefix() + "_sheet.png")
+	console._update("Sprite sheet: %d columns x %d rows, each image %dx%d px" % [grid.x, grid.y, cell.x, cell.y])
 
 func _capture_control_node() -> Image:
 	if not renderer:
@@ -386,9 +481,16 @@ func _finish_export():
 	
 	progress_bar.value = 100
 	
+	if is_exporting_sheet and not is_exporting_360 and not export_failed:
+		_save_sheet()
+		sheet_strips.clear()
+	
 	console._update("------------------------------")
 	console._update("Export location: " + export_directory)
-	console._update("EXPORT COMPLETED! Images exported: " + str(total_frames))
+	if export_failed:
+		console._update("ERROR: EXPORT FAILED! See the log")
+	else:
+		console._update("EXPORT COMPLETED! Images exported: " + str(total_frames))
 	single_export_finished.emit()
 
 func _update_export_path_label():
@@ -438,3 +540,4 @@ func _setup_view_mode_dropdown():
 	view_mode_dropdown.add_item("Albedo")
 	view_mode_dropdown.add_item("Normal")
 	view_mode_dropdown.add_item("Specular")
+	view_mode_dropdown.add_item("Toon")

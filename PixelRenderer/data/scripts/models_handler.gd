@@ -89,6 +89,7 @@ func _on_360_export_pressed():
 	current_step = 0
 	total_steps = int(360.0 / angle_increment)
 	base_prefix = renderer.prefix_text.text.strip_edges()
+	renderer.begin_360_export(total_steps)
 	
 	process_next_export_step()
 
@@ -104,9 +105,10 @@ func _ask_for_export_directory():
 func process_next_export_step():
 	if current_step >= total_steps or is_export_aborted:
 		renderer.console._update("360 export aborted" if is_export_aborted else "360 export finished")
+		renderer.prefix_text.text = base_prefix
+		renderer.end_360_export(not is_export_aborted)
 		is_exporting_360 = false
 		is_export_aborted = false
-		renderer.prefix_text.text = base_prefix
 		return
 
 	var current_angle = current_step * angle_increment
@@ -186,6 +188,8 @@ func _apply_default_settings():
 	_on_zoom_changed(zoom_spin.value)
 	
 func _save_settings():
+	if CommandLine.is_active():
+		return
 	var config = ConfigFile.new()
 	
 	config.set_value("position", "x", x_pos_spin.value)
@@ -206,6 +210,10 @@ func _on_single_export_finished():
 	# Every export ends here, so ignore the ones that are not part of a 360 export
 	if not is_exporting_360:
 		return
+	
+	# The other angles would fail in the same way
+	if renderer.export_failed:
+		is_export_aborted = true
 	
 	current_step += 1
 	# Wait extra frames to ensure viewport has fully rendered before next rotation

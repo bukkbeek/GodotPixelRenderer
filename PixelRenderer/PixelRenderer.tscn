@@ -36,6 +36,7 @@
 [ext_resource type="Texture2D" uid="uid://ba0atb8hsd4yf" path="res://PixelRenderer/data/icons/export_terminate.png" id="26_owbk2"]
 [ext_resource type="PackedScene" uid="uid://6f4rhpj0da3q" path="res://Sample/Skeleton_Minion.glb" id="27_wwtbg"]
 [ext_resource type="Script" uid="uid://1oqvcrn8dkab" path="res://PixelRenderer/data/scripts/view_materials.gd" id="34_owbk2"]
+[ext_resource type="Script" uid="uid://btowie6ooxrd1" path="res://PixelRenderer/data/scripts/command_line.gd" id="35_cmdln"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_6vt7t"]
 size = Vector3(0.01, 100, 0.01)
@@ -564,6 +565,29 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="SheetMargin" type="MarginContainer" parent="MainUI/LeftPanel/HBoxContainer11" unique_id=1377025941]
+layout_mode = 2
+theme_override_constants/margin_top = -2
+theme_override_constants/margin_bottom = -2
+
+[node name="SheetOptions" type="HBoxContainer" parent="MainUI/LeftPanel/HBoxContainer11/SheetMargin" unique_id=1911360274]
+layout_mode = 2
+
+[node name="SheetCheckBox" type="CheckBox" parent="MainUI/LeftPanel/HBoxContainer11/SheetMargin/SheetOptions" unique_id=1204486315]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Export one sprite sheet instead of separate images
+360 puts each angle on its own row"
+text = "SHEET"
+
+[node name="SheetColumnsSpin" type="SpinBox" parent="MainUI/LeftPanel/HBoxContainer11/SheetMargin/SheetOptions" unique_id=1538820467]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+tooltip_text = "Images per row in the sprite sheet
+0 keeps each animation on one row"
+max_value = 999.0
 
 [node name="HBoxContainer5" type="HBoxContainer" parent="MainUI/LeftPanel" unique_id=125006909]
 layout_mode = 2
@@ -1779,5 +1803,8 @@ script = ExtResource("16_yc5xn")
 
 [node name="ViewMaterials" type="Node" parent="." unique_id=1759222773]
 script = ExtResource("34_owbk2")
+
+[node name="CommandLine" type="Node" parent="." unique_id=1690237418]
+script = ExtResource("35_cmdln")
 
 [editable path="ModelsHandler/ModelsSpawner/TempModel/Skeleton_Minion"]

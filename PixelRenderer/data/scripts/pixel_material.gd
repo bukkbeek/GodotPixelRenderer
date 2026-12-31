@@ -220,6 +220,8 @@ func _load_settings() -> bool:
 	return true
 
 func _save_settings():
+	if CommandLine.is_active():
+		return
 	var config = ConfigFile.new()
 	var values = _get_all_values()
 	for key in values:
@@ -361,7 +363,8 @@ func _switch_to_custom_colors():
 		custom_colors[key] = _get_value(key)
 		config.set_value("custom", key, custom_colors[key])
 	all_color_presets["Custom"] = custom_colors
-	config.save(CUSTOM_COLORS_FILE_PATH)
+	if not CommandLine.is_active():
+		config.save(CUSTOM_COLORS_FILE_PATH)
 	
 	current_color_preset_name = "Custom"
 	_update_color_preset_selection()
