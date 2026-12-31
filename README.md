@@ -7,7 +7,7 @@
 
 A powerful **3D to Pixel Art Renderer** built with Godot that exports 3D models and animations into retro-style pixel art with customizable effects and frame by frame animation export capabilities.
 
-![Godot Badge](https://img.shields.io/badge/Godot-4.4+-blue.svg)
+![Godot Badge](https://img.shields.io/badge/Godot-4.8+-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 
@@ -118,6 +118,12 @@ Captures animation frames using SubViewport rendering with real-time pixel art e
 This project is licensed under the MIT License.
 
 ## Changelog
+
+### v1.4 - December 31, 2026
+- `Main` updated to Godot 4.8
+- Bug fix: edge pixels lost on non-square export resolutions ([#24](https://github.com/bukkbeek/GodotPixelRenderer/issues/24))
+- Bug fix: changing the export resolution now updates the pixelation right away
+- Bug fix: normal maps are now camera-relative with exact values, for side view and top-down ([#25](https://github.com/bukkbeek/GodotPixelRenderer/issues/25))
 
 ### v1.3 - April 29, 2026
 - `Main` updated to Godot 4.6
