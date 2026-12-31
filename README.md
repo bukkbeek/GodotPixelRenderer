@@ -1,6 +1,9 @@
 # Godot Pixel Renderer
 ### (Known as: Godot Pixel Studio)
 
+> [!NOTE]
+> **This project is built with AI assistance, mostly Claude.** If you'd rather not use AI-assisted software, that's completely fine: you're welcome to use an [earlier version](https://github.com/bukkbeek/GodotPixelRenderer/commits/main) (those had some AI help too), or to use or make a de-AI'ed fork. See [AI development assistance](#ai-development-assistance) for details.
+
 <div align="center">
   <img src="Sample/PixelRendererGif.gif" alt="Pixel Renderer" width="256" height="256">
 </div>
@@ -156,4 +159,4 @@ Thanks to the amzing **Godot** community, **Lospec** pixel art community, and **
 
 
 ### AI Development assistance
-This project was developed with the assistance of **Claude Sonnet** through **Cursor** as a coding assistant, helping to enhance development efficiency and code quality.
+This project was developed with the assistance of **Claude Sonnet** through **Cursor** as a coding assistant. Since v1.4, it is maintained with the help of **Claude Code**.
